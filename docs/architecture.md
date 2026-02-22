@@ -113,47 +113,56 @@ The database uses a **shared schema multi-tenant design**. Each tenant’s data 
 
 ### Authentication APIs
 
-| Endpoint           | Method | Auth Required | Role   |
-| ------------------ | ------ | ------------- | ------ |
-| /api/auth/register | POST   | No            | Public |
-| /api/auth/login    | POST   | No            | Public |
-| /api/auth/logout   | POST   | Yes           | All    |
+| Endpoint                     | Method | Auth Required | Role   |
+| ---------------------------- | ------ | ------------- | ------ |
+| /api/auth/register-tenant    | POST   | No            | Public |
+| /api/auth/login              | POST   | No            | Public |
+| /api/auth/me                 | GET    | Yes           | All    |
+| /api/auth/logout             | POST   | Yes           | All    |
 
 ### Tenant APIs
 
-| Endpoint                 | Method | Auth Required | Role        |
-| ------------------------ | ------ | ------------- | ----------- |
-| /api/tenants             | POST   | Yes           | Super Admin |
-| /api/tenants             | GET    | Yes           | Super Admin |
-| /api/tenants/{id}        | PUT    | Yes           | Super Admin |
-| /api/tenants/{id}/status | PATCH  | Yes           | Super Admin |
+| Endpoint                 | Method | Auth Required | Role                               |
+| ------------------------ | ------ | ------------- | ---------------------------------- |
+| /api/tenants/:tenantId   | GET    | Yes           | Same tenant member or super_admin |
+| /api/tenants/:tenantId   | PUT    | Yes           | tenant_admin (name) or super_admin |
+| /api/tenants             | GET    | Yes           | super_admin only                  |
 
 ### User APIs
 
-| Endpoint        | Method | Auth Required | Role         |
-| --------------- | ------ | ------------- | ------------ |
-| /api/users      | POST   | Yes           | Tenant Admin |
-| /api/users      | GET    | Yes           | Tenant Admin |
-| /api/users/{id} | PUT    | Yes           | Tenant Admin |
-| /api/users/{id} | DELETE | Yes           | Tenant Admin |
+| Endpoint                         | Method | Auth Required | Role                               |
+| -------------------------------- | ------ | ------------- | ---------------------------------- |
+| /api/tenants/:tenantId/users     | POST   | Yes           | tenant_admin (same tenant)         |
+| /api/tenants/:tenantId/users     | GET    | Yes           | Same tenant member or super_admin |
+| /api/users/:userId               | PUT    | Yes           | Self or tenant/super admin         |
+| /api/users/:userId               | DELETE | Yes           | tenant_admin or super_admin        |
 
 ### Project APIs
 
-| Endpoint           | Method | Auth Required | Role         |
-| ------------------ | ------ | ------------- | ------------ |
-| /api/projects      | POST   | Yes           | Tenant Admin |
-| /api/projects      | GET    | Yes           | Tenant User  |
-| /api/projects/{id} | PUT    | Yes           | Tenant Admin |
-| /api/projects/{id} | DELETE | Yes           | Tenant Admin |
+| Endpoint                 | Method | Auth Required | Role                               |
+| ------------------------ | ------ | ------------- | ---------------------------------- |
+| /api/projects            | POST   | Yes           | Tenant member                      |
+| /api/projects            | GET    | Yes           | Tenant member or super_admin       |
+| /api/projects/:projectId | GET    | Yes           | Tenant member or super_admin       |
+| /api/projects/:projectId | PUT    | Yes           | Creator, tenant_admin, or super_admin |
+| /api/projects/:projectId | DELETE | Yes           | Creator, tenant_admin, or super_admin |
 
 ### Task APIs
 
-| Endpoint        | Method | Auth Required | Role         |
-| --------------- | ------ | ------------- | ------------ |
-| /api/tasks      | POST   | Yes           | Tenant User  |
-| /api/tasks      | GET    | Yes           | Tenant User  |
-| /api/tasks/{id} | PUT    | Yes           | Tenant User  |
-| /api/tasks/{id} | DELETE | Yes           | Tenant Admin |
+| Endpoint                          | Method | Auth Required | Role                               |
+| --------------------------------- | ------ | ------------- | ---------------------------------- |
+| /api/tasks                        | GET    | Yes           | Tenant member or super_admin       |
+| /api/projects/:projectId/tasks    | POST   | Yes           | Tenant member or super_admin       |
+| /api/projects/:projectId/tasks    | GET    | Yes           | Tenant member or super_admin       |
+| /api/tasks/:taskId/status         | PATCH  | Yes           | Tenant member or super_admin       |
+| /api/tasks/:taskId                | PUT    | Yes           | Tenant member or super_admin       |
+| /api/tasks/:taskId                | DELETE | Yes           | Tenant member or super_admin       |
+
+### Health Check
+
+| Endpoint       | Method | Auth Required | Role |
+| -------------- | ------ | ------------- | ---- |
+| /api/health    | GET    | No            | Public |
 
 ---
 
