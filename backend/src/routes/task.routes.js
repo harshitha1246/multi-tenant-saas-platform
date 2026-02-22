@@ -4,10 +4,14 @@ const router = express.Router();
 const { authenticate } = require('../middleware/auth.middleware');
 const {
     createTask,
-    listProjectTasks,  // ✅ corrected
+  listProjectTasks,
+  listTasks,
     updateTaskStatus,
-    updateTask
+  updateTask,
+  deleteTask
 } = require('../controllers/task.controller');
+
+router.get('/tasks', authenticate, listTasks);
 
 // ---------------- API 16: Create Task ----------------
 // POST /api/projects/:projectId/tasks
@@ -39,6 +43,12 @@ router.put(
   '/tasks/:taskId',
   authenticate,
   updateTask
+);
+
+router.delete(
+  '/tasks/:taskId',
+  authenticate,
+  deleteTask
 );
 
 module.exports = router;

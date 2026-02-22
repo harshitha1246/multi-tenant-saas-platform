@@ -4,6 +4,7 @@ const { authenticate } = require('../middleware/auth.middleware');
 const {
   createProject,
   listProjects,
+  getProjectById,
   updateProject,
   deleteProject
 } = require('../controllers/project.controller');
@@ -13,6 +14,9 @@ router.post('/projects', authenticate, createProject);
 
 // API 13: List Projects
 router.get('/projects', authenticate, listProjects);
+
+// Additional: Get Project Details (used by UI)
+router.get('/projects/:projectId', authenticate, getProjectById);
 
 // API 14: Update Project
 router.put('/projects/:projectId', authenticate, updateProject);

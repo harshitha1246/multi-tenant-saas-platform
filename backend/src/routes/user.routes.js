@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 
 const { authenticate, authorizeTenantAdmin } = require('../middleware/auth.middleware');
-const { addUserToTenant, listTenantUsers } = require('../controllers/user.controller');
+const { addUserToTenant, listTenantUsers, updateUser, deleteUser } = require('../controllers/user.controller');
 
 // API 8: Add user to tenant (TENANT ADMIN ONLY)
 router.post(
@@ -16,14 +16,12 @@ router.post(
 router.get(
   '/tenants/:tenantId/users',
   authenticate,
-  authorizeTenantAdmin,
   listTenantUsers
 );
 
 // ---------------- API 10: Update User ----------------
 // PUT /api/users/:userId
 // Authorization: tenant_admin OR self
-const { updateUser, deleteUser } = require('../controllers/user.controller');
 router.put(
   '/users/:userId',
   authenticate,
