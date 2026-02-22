@@ -6,7 +6,15 @@ export default function Settings() {
 
   useEffect(() => {
     const storedUser = localStorage.getItem("user");
-    if (storedUser) setUser(JSON.parse(storedUser));
+    if (!storedUser) return;
+
+    try {
+      const parsedUser = JSON.parse(storedUser);
+      setUser(parsedUser && typeof parsedUser === "object" ? parsedUser : null);
+    } catch {
+      localStorage.removeItem("user");
+      setUser(null);
+    }
   }, []);
 
   if (!user) return <p>Loading...</p>;

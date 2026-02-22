@@ -39,8 +39,8 @@ export default function RegisterTenant() {
     if (!form.subdomain.trim()) return "Subdomain is required";
     if (!form.adminEmail.trim()) return "Admin email is required";
     if (!form.adminFullName.trim()) return "Admin full name is required";
-    if (form.adminPassword.length < 6)
-      return "Password must be at least 6 characters";
+    if (form.adminPassword.length < 8)
+      return "Password must be at least 8 characters";
     if (form.adminPassword !== form.confirmPassword)
       return "Passwords do not match";
     if (!form.acceptTerms)
@@ -86,6 +86,7 @@ export default function RegisterTenant() {
     <div className="register-wrapper">
       <div className="register-card">
         <h2>Create Tenant Account</h2>
+        <p className="auth-subtitle">Set up your organization workspace in minutes.</p>
 
         {error && <p className="error">{error}</p>}
         {success && <p className="success">{success}</p>}
@@ -184,10 +185,7 @@ export default function RegisterTenant() {
 
         <div className="login-link">
           Already have an account?{" "}
-          <span
-            style={{ cursor: "pointer", color: "#007bff" }}
-            onClick={() => navigate("/login")}
-          >
+          <span className="switch-link" onClick={() => navigate("/login")}>
             Login
           </span>
         </div>

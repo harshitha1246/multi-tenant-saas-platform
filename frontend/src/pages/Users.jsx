@@ -48,7 +48,8 @@ export default function Users() {
   };
 
   return (
-    <div style={{ padding: "16px" }}>
+    <div className="page-shell">
+      <div className="surface" style={{ padding: "16px" }}>
       <h2>Users</h2>
 
       {isAdmin && (
@@ -58,12 +59,13 @@ export default function Users() {
       )}
 
       {loading && <p>Loading users...</p>}
-      {error && <p style={{ color: "red" }}>{error}</p>}
+      {error && <p style={{ color: "#dc2626" }}>{error}</p>}
       {!loading && !isAdmin && <p>You do not have permission to view users.</p>}
       {!loading && isAdmin && users.length === 0 && <p>No users found</p>}
 
       {isAdmin && users.length > 0 && (
-        <table style={{ width: "100%", marginTop: "16px", borderCollapse: "collapse" }}>
+        <div className="table-wrap">
+        <table>
           <thead>
             <tr>
               <th>Name</th>
@@ -76,20 +78,21 @@ export default function Users() {
           </thead>
           <tbody>
             {users.map((u) => (
-              <tr key={u.id} style={{ borderBottom: "1px solid #ddd" }}>
+              <tr key={u.id}>
                 <td>{u.fullName || u.name}</td>
                 <td>{u.email}</td>
                 <td>{u.role}</td>
                 <td>{u.isActive ? "Active" : "Inactive"}</td>
                 <td>{new Date(u.createdAt).toLocaleString()}</td>
                 <td>
-                  <button onClick={() => { setEditUser(u); setModalOpen(true); }}>Edit</button>
-                  <button onClick={() => handleDelete(u.id)}>Delete</button>
+                  <button onClick={() => { setEditUser(u); setModalOpen(true); }} style={{ marginRight: "8px" }}>Edit</button>
+                  <button onClick={() => handleDelete(u.id)} style={{ background: "#dc2626" }}>Delete</button>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
+        </div>
       )}
 
       {modalOpen && (
@@ -100,6 +103,7 @@ export default function Users() {
           onSave={fetchUsers}
         />
       )}
+      </div>
     </div>
   );
 }

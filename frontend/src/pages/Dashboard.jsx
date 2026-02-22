@@ -15,10 +15,20 @@ export default function Dashboard() {
       setLoading(true);
       try {
         const projectsData = await getProjects();
-        setProjects(projectsData.data || []);
+        const normalizedProjects = Array.isArray(projectsData)
+          ? projectsData
+          : Array.isArray(projectsData?.projects)
+            ? projectsData.projects
+            : [];
+        setProjects(normalizedProjects);
 
-        const tasksData = await getTasks();
-        setTasks(tasksData.data || []);
+        const tasksData = await getTasks({ assignedTo: "currentUserId" });
+        const normalizedTasks = Array.isArray(tasksData)
+          ? tasksData
+          : Array.isArray(tasksData?.tasks)
+            ? tasksData.tasks
+            : [];
+        setTasks(normalizedTasks);
       } catch (err) {
         console.error("Error fetching dashboard data:", err);
       } finally {
@@ -28,6 +38,11 @@ export default function Dashboard() {
 
     fetchData();
   }, []);
+
+  const safeProjects = Array.isArray(projects) ? projects : [];
+  const safeTasks = Array.isArray(tasks) ? tasks : [];
+  const completedTaskCount = safeTasks.filter((task) => task?.status === "completed").length;
+  const pendingTaskCount = safeTasks.length - completedTaskCount;
 
   return (
     <div className="dashboard-wrapper">
@@ -45,22 +60,18 @@ export default function Dashboard() {
         <>
           {/* Stats Cards */}
           <div className="stats-cards">
-            <div className="card">Total Projects: {projects.length}</div>
-            <div className="card">Total Tasks: {tasks.length}</div>
-            <div className="card">
-              Completed Tasks: {tasks.filter(t => t.status === "completed").length}
-            </div>
-            <div className="card">
-              Pending Tasks: {tasks.filter(t => t.status !== "completed").length}
-            </div>
+            <div className="card">Total Projects: {safeProjects.length}</div>
+            <div className="card">Total Tasks: {safeTasks.length}</div>
+            <div className="card">Completed Tasks: {completedTaskCount}</div>
+            <div className="card">Pending Tasks: {pendingTaskCount}</div>
           </div>
 
           {/* Recent Projects */}
           <h2>Recent Projects</h2>
           <ul className="recent-projects">
-            {projects.slice(0, 5).map(p => (
-              <li key={p.id}>
-                {p.name} - {p.status} - {p.tasks?.length || 0} tasks
+            {safeProjects.slice(0, 5).map((project) => (
+              <li key={project?.id || project?.name}>
+                {project?.name || "Untitled"} - {project?.status || "unknown"} - {project?.taskCount || 0} tasks
               </li>
             ))}
           </ul>
@@ -68,9 +79,9 @@ export default function Dashboard() {
           {/* My Tasks */}
           <h2>My Tasks</h2>
           <ul className="my-tasks">
-            {tasks.map(t => (
-              <li key={t.id}>
-                {t.title} ({t.projectName}) - {t.priority} - Due: {t.dueDate}
+            {safeTasks.map((task) => (
+              <li key={task?.id || `${task?.title}-${task?.dueDate}`}>
+                {task?.title || "Untitled"} ({task?.projectName || "Unknown Project"}) - {task?.priority || "medium"} - Due: {task?.dueDate || "N/A"}
               </li>
             ))}
           </ul>

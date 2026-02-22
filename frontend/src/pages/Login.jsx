@@ -18,23 +18,39 @@ export default function Login() {
     e.preventDefault();
     setError("");
 
-    if (!form.email || !form.password || !form.tenantSubdomain) {
-      setError("All fields are required");
+    if (!form.email || !form.password) {
+      setError("Email and password are required");
       return;
     }
 
     try {
       setLoading(true);
-      const data = await login(form);
+      const payload = {
+        email: form.email.trim().toLowerCase(),
+        password: form.password,
+      };
+
+      const normalizedSubdomain = form.tenantSubdomain.trim().toLowerCase();
+      if (normalizedSubdomain) {
+        payload.tenantSubdomain = normalizedSubdomain;
+      }
+
+      const data = await login(payload);
       console.log("Login success:", data);
 
-      // Save token to localStorage
-      // Change this in handleSubmit
-      localStorage.setItem("token", data.data.token);
-      localStorage.setItem("user", JSON.stringify(data.data.user));
-      localStorage.setItem("tenantId", data.data.user.tenantId);
-      localStorage.setItem("role", data.data.user.role);
-      navigate("/dashboard"); // create a dashboard route later
+      const token = data?.data?.token;
+      const user = data?.data?.user;
+      if (!token || !user) {
+        throw new Error("Invalid login response");
+      }
+
+      localStorage.setItem("token", String(token));
+      localStorage.setItem("user", JSON.stringify(user));
+      localStorage.setItem("tenantId", user.tenantId ? String(user.tenantId) : "");
+      localStorage.setItem("role", user.role ? String(user.role) : "");
+
+      navigate("/dashboard", { replace: true });
+      window.location.assign("/dashboard");
     } catch (err) {
       console.error(err);
       setError(err?.response?.data?.message || "Login failed");
@@ -47,30 +63,41 @@ export default function Login() {
     <div className="register-wrapper">
       <div className="register-card">
         <h2>Login</h2>
+        <p className="auth-subtitle">Sign in with credentials. Tenant users/admins must provide subdomain; super admin can leave it empty.</p>
         {error && <p className="error">{error}</p>}
         <form onSubmit={handleSubmit}>
-          <input
-            name="tenantSubdomain"
-            placeholder="Subdomain"
-            value={form.tenantSubdomain}
-            onChange={handleChange}
-          />
-          <input
-            type="email"
-            name="email"
-            placeholder="Email"
-            value={form.email}
-            onChange={handleChange}
-          />
-          <input
-            type="password"
-            name="password"
-            placeholder="Password"
-            value={form.password}
-            onChange={handleChange}
-          />
+          <div className="form-group">
+            <input
+              name="tenantSubdomain"
+              placeholder="Subdomain (optional for super admin)"
+              value={form.tenantSubdomain}
+              onChange={handleChange}
+            />
+          </div>
+          <div className="form-group">
+            <input
+              type="email"
+              name="email"
+              placeholder="Email"
+              value={form.email}
+              onChange={handleChange}
+            />
+          </div>
+          <div className="form-group">
+            <input
+              type="password"
+              name="password"
+              placeholder="Password"
+              value={form.password}
+              onChange={handleChange}
+            />
+          </div>
           <button type="submit">{loading ? "Logging in..." : "Login"}</button>
         </form>
+        <div className="login-link">
+          New organization?{" "}
+          <span className="switch-link" onClick={() => navigate("/register")}>Create tenant account</span>
+        </div>
       </div>
     </div>
   );

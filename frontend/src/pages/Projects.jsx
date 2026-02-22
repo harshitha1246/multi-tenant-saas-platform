@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { getProjects, deleteProject } from "../api/projects.api";
 import ProjectModal from "../components/ProjectModal";
+import TaskModal from "../components/TaskModal";
 
 // Helper component for colored status badge
 const StatusBadge = ({ status }) => {
@@ -46,6 +47,8 @@ export default function Projects() {
   const [error, setError] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [editProject, setEditProject] = useState(null);
+  const [taskModalOpen, setTaskModalOpen] = useState(false);
+  const [selectedProjectId, setSelectedProjectId] = useState(null);
 
   // Search and filter
   const [search, setSearch] = useState("");
@@ -57,7 +60,7 @@ export default function Projects() {
       setLoading(true);
       const params = filterStatus ? { status: filterStatus } : {};
       const data = await getProjects(params);
-      setProjects(Array.isArray(data) ? data : []);
+      setProjects(Array.isArray(data.projects) ? data.projects : []);
     } catch (err) {
       console.error(err);
       setError("Failed to fetch projects");
@@ -89,7 +92,8 @@ export default function Projects() {
     : [];
 
   return (
-    <div className="projects-page" style={{ padding: "16px" }}>
+    <div className="page-shell">
+    <div className="projects-page surface" style={{ padding: "16px" }}>
       <h2>Projects</h2>
 
       {/* Controls */}
@@ -144,9 +148,10 @@ export default function Projects() {
             key={project.id}
             className="project-card"
             style={{
-              border: "1px solid #ddd",
+              border: "1px solid #e2e8f0",
               padding: "12px",
-              borderRadius: "8px",
+              borderRadius: "12px",
+              background: "#fff",
               display: "flex",
               flexDirection: "column",
               justifyContent: "space-between",
@@ -177,7 +182,16 @@ export default function Projects() {
               >
                 Edit
               </button>
-              <button onClick={() => handleDelete(project.id)}>Delete</button>
+              <button
+                onClick={() => {
+                  setSelectedProjectId(project.id);
+                  setTaskModalOpen(true);
+                }}
+                style={{ marginRight: "6px" }}
+              >
+                Add Task
+              </button>
+              <button onClick={() => handleDelete(project.id)} style={{ background: "#dc2626" }}>Delete</button>
               <button
                 onClick={() => navigate(`/projects/${project.id}`)}
                 style={{ marginLeft: "6px" }}
@@ -200,6 +214,23 @@ export default function Projects() {
           onSave={fetchProjects} // refresh list after create/edit
         />
       )}
+
+      {taskModalOpen && selectedProjectId && (
+        <TaskModal
+          editTask={null}
+          projectId={selectedProjectId}
+          onClose={() => {
+            setTaskModalOpen(false);
+            setSelectedProjectId(null);
+          }}
+          onSave={() => {
+            setTaskModalOpen(false);
+            setSelectedProjectId(null);
+            fetchProjects();
+          }}
+        />
+      )}
+    </div>
     </div>
   );
 }

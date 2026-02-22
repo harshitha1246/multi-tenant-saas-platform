@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { getProjectById } from "../api/projects.api";
-import { getTasks } from "../api/tasks.api";
+import { getTasksByProject } from "../api/tasks.api";
 import TaskModal from "../components/TaskModal";
 
 // Helper for colored status badge
@@ -52,12 +52,10 @@ export default function ProjectDetails() {
     try {
       setLoading(true);
       const projectData = await getProjectById(projectId);
-
-      // If backend wraps project in { project: {...} }, use: projectData.project
       setProject(projectData);
 
-      const tasksData = await getTasks({ projectId });
-      setTasks(Array.isArray(tasksData) ? tasksData : []);
+      const tasksData = await getTasksByProject(projectId);
+      setTasks(Array.isArray(tasksData.tasks) ? tasksData.tasks : []);
     } catch (err) {
       console.error(err);
       setError("Failed to load project details");
@@ -76,25 +74,26 @@ export default function ProjectDetails() {
   if (!project) return <p>No project found</p>;
 
   return (
-    <div style={{ padding: "16px" }}>
-      <h2>{project.name}</h2>
-      <p>{project.description}</p>
-      <p>
-        Status: <StatusBadge status={project.status} />
-      </p>
-      <p>Created by: {project.creatorName}</p>
+    <div className="page-shell">
+      <div className="surface" style={{ padding: "16px" }}>
+        <h2>{project.name}</h2>
+        <p>{project.description}</p>
+        <p>
+          Status: <StatusBadge status={project.status} />
+        </p>
+        <p>Created by: {project.creatorName}</p>
 
-      {/* Tasks Section */}
-      <h3>Tasks</h3>
-      <button
-        onClick={() => {
-          setEditTask(null);
-          setTaskModalOpen(true);
-        }}
-        style={{ marginBottom: "12px" }}
-      >
-        Add Task
-      </button>
+        {/* Tasks Section */}
+        <h3>Tasks</h3>
+        <button
+          onClick={() => {
+            setEditTask(null);
+            setTaskModalOpen(true);
+          }}
+          style={{ marginBottom: "12px" }}
+        >
+          Add Task
+        </button>
 
       {tasks.length === 0 ? (
         <p>No tasks yet</p>
@@ -117,18 +116,19 @@ export default function ProjectDetails() {
         </ul>
       )}
 
-      {/* Task Modal */}
-      {taskModalOpen && (
-        <TaskModal
-          editTask={editTask}
-          projectId={projectId}
-          onClose={() => {
-            setTaskModalOpen(false);
-            setEditTask(null);
-          }}
-          onSave={fetchProjectDetails} // refresh after add/edit
-        />
-      )}
+        {/* Task Modal */}
+        {taskModalOpen && (
+          <TaskModal
+            editTask={editTask}
+            projectId={projectId}
+            onClose={() => {
+              setTaskModalOpen(false);
+              setEditTask(null);
+            }}
+            onSave={fetchProjectDetails} // refresh after add/edit
+          />
+        )}
+      </div>
     </div>
   );
 }
