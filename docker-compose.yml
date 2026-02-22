@@ -1,5 +1,3 @@
-version: "3.8"
-
 services:
   database:
     image: postgres:15
@@ -12,7 +10,6 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./backend/db/init:/docker-entrypoint-initdb.d
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d saas_db"]
       interval: 10s
@@ -48,14 +45,14 @@ services:
     build: ./frontend
     container_name: frontend
     ports:
-      - "5173:5173"
+      - "3000:3000"
     environment:
-      # 👇 THIS IS THE FIX
-      VITE_API_URL: http://backend:5000/api
+      VITE_API_URL: /api
+      VITE_PROXY_TARGET: http://backend:5000
     depends_on:
       backend:
         condition: service_healthy
-    command: ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "5173"]
+    command: ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "3000"]
 
 volumes:
   postgres_data:
