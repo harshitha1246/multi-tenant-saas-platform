@@ -7,9 +7,7 @@ import api from "./auth.api"; // reusing axios instance
 ========================= */
 export const getProjects = async (params = {}) => {
   const response = await api.get("/projects", { params });
-  // adapt to your backend response structure
-  // if backend sends { success, data }:
-  return response.data.data || [];
+  return response.data.data || { projects: [], total: 0, pagination: { currentPage: 1, totalPages: 1, limit: 20 } };
 };
 
 /* =========================
@@ -18,7 +16,7 @@ export const getProjects = async (params = {}) => {
 ========================= */
 export const getProjectById = async (id) => {
   const response = await api.get(`/projects/${id}`);
-  return response.data;
+  return response.data.data;
 };
 
 /* =========================

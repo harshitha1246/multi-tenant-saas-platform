@@ -9,7 +9,7 @@ export const getTasks = async (params = {}) => {
   const query = new URLSearchParams(params).toString();
   const url = query ? `/tasks?${query}` : "/tasks";
   const response = await api.get(url);
-  return response.data;
+  return response.data.data || [];
 };
 
 /* =========================
@@ -26,7 +26,7 @@ export const getTaskById = async (id) => {
 ========================= */
 export const getTasksByProject = async (projectId) => {
   const response = await api.get(`/projects/${projectId}/tasks`);
-  return response.data;
+  return response.data.data || { tasks: [], total: 0, pagination: { currentPage: 1, totalPages: 1, limit: 50 } };
 };
 
 /* =========================
