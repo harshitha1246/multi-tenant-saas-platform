@@ -1,7 +1,7 @@
 -- UP
 CREATE TABLE audit_logs (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    tenant_id UUID NOT NULL,
+    tenant_id UUID NULL,
     user_id UUID NULL,
     action VARCHAR(100) NOT NULL,
     entity_type VARCHAR(50),
