@@ -5,7 +5,6 @@ import {
   createTask,
   updateTask,
 } from "../api/tasks.api"; // make sure this API file exists
-import "./Modal.css"; // optional: reuse ProjectModal.css styles if available
 import "./Modal.css";
 
 export default function TaskModal({ editTask, projectId, onClose, onSave }) {
@@ -28,7 +27,7 @@ export default function TaskModal({ editTask, projectId, onClose, onSave }) {
         description: editTask.description || "",
         status: editTask.status || "todo",
         priority: editTask.priority || "medium",
-        assignedUser: editTask.assignedUser?.id || "",
+        assignedUser: editTask.assignedTo?.id || "",
         dueDate: editTask.dueDate ? editTask.dueDate.split("T")[0] : "",
       });
     }
@@ -49,7 +48,14 @@ export default function TaskModal({ editTask, projectId, onClose, onSave }) {
     setLoading(true);
     setError("");
 
-    const payload = { ...form };
+    const payload = {
+      title: form.title,
+      description: form.description,
+      status: form.status,
+      priority: form.priority,
+      assignedTo: form.assignedUser || null,
+      dueDate: form.dueDate || null,
+    };
 
     try {
       if (editTask) {
@@ -70,51 +76,63 @@ export default function TaskModal({ editTask, projectId, onClose, onSave }) {
   return (
     <div className="modal-backdrop">
       <div className="modal-card">
-        <h3>{editTask ? "Edit Task" : "Add Task"}</h3>
-        {error && <p className="error">{error}</p>}
+        <h3 className="modal-title">{editTask ? "Edit Task" : "Add Task"}</h3>
+        {error && <p className="modal-error">{error}</p>}
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} className="modal-form">
+          <div className="form-group">
           <input
             name="title"
             placeholder="Title"
             value={form.title}
             onChange={handleChange}
           />
+          </div>
+          <div className="form-group">
           <textarea
             name="description"
             placeholder="Description"
             value={form.description}
             onChange={handleChange}
           />
+          </div>
+          <div className="form-group">
           <select name="status" value={form.status} onChange={handleChange}>
             <option value="todo">Todo</option>
             <option value="in_progress">In Progress</option>
             <option value="completed">Completed</option>
           </select>
+          </div>
+          <div className="form-group">
           <select name="priority" value={form.priority} onChange={handleChange}>
             <option value="low">Low</option>
             <option value="medium">Medium</option>
             <option value="high">High</option>
           </select>
+          </div>
+          <div className="form-group">
           <input
             name="assignedUser"
             placeholder="Assigned User ID"
             value={form.assignedUser}
             onChange={handleChange}
           />
+          </div>
+          <div className="form-group">
           <input
             type="date"
             name="dueDate"
             value={form.dueDate}
             onChange={handleChange}
           />
+          </div>
 
-          <div style={{ display: "flex", gap: "8px", marginTop: "12px" }}>
+          <div className="modal-actions">
+            <button type="button" className="btn-muted" onClick={onClose}>
+              Cancel
+            </button>
             <button type="submit" disabled={loading}>
               {loading ? "Saving..." : "Save"}
-            </button>
-            <button type="button" onClick={onClose}>
-              Cancel
             </button>
           </div>
         </form>

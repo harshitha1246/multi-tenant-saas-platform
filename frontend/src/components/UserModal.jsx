@@ -1,6 +1,7 @@
 // src/components/UserModal.jsx
 import { useState, useEffect } from "react";
 import { createUser, updateUser } from "../api/users.api";
+import "./Modal.css";
 
 export default function UserModal({ editUser, tenantId, onClose, onSave }) {
   const [form, setForm] = useState({
@@ -60,29 +61,35 @@ export default function UserModal({ editUser, tenantId, onClose, onSave }) {
   };
 
   return (
-    <div style={{
-      position: "fixed", top: 0, left: 0, right: 0, bottom: 0,
-      background: "rgba(0,0,0,0.5)", display: "flex",
-      justifyContent: "center", alignItems: "center", zIndex: 9999
-    }}>
-      <div style={{ background: "#fff", padding: "20px", minWidth: "320px", borderRadius: "8px" }}>
-        <h3>{editUser ? "Edit User" : "Add User"}</h3>
-        {error && <p style={{ color: "red" }}>{error}</p>}
-        <form onSubmit={handleSubmit}>
-          <input name="fullName" placeholder="Full Name" value={form.fullName} onChange={handleChange} />
-          <input name="email" type="email" placeholder="Email" value={form.email} onChange={handleChange} />
-          {!editUser && <input name="password" type="password" placeholder="Password" value={form.password} onChange={handleChange} />}
-          <select name="role" value={form.role} onChange={handleChange}>
-            <option value="user">User</option>
-            <option value="tenant_admin">Admin</option>
-          </select>
-          <label>
+    <div className="modal-backdrop">
+      <div className="modal-content">
+        <h3 className="modal-title">{editUser ? "Edit User" : "Add User"}</h3>
+        {error && <p className="modal-error">{error}</p>}
+        <form onSubmit={handleSubmit} className="modal-form">
+          <div className="form-group">
+            <input name="fullName" placeholder="Full Name" value={form.fullName} onChange={handleChange} />
+          </div>
+          <div className="form-group">
+            <input name="email" type="email" placeholder="Email" value={form.email} onChange={handleChange} />
+          </div>
+          {!editUser && (
+            <div className="form-group">
+              <input name="password" type="password" placeholder="Password" value={form.password} onChange={handleChange} />
+            </div>
+          )}
+          <div className="form-group">
+            <select name="role" value={form.role} onChange={handleChange}>
+              <option value="user">User</option>
+              <option value="tenant_admin">Admin</option>
+            </select>
+          </div>
+          <div className="checkbox-group">
             <input type="checkbox" name="isActive" checked={form.isActive} onChange={handleChange} />
-            Active
-          </label>
-          <div style={{ marginTop: "10px" }}>
+            <label>Active</label>
+          </div>
+          <div className="modal-actions">
+            <button type="button" className="btn-muted" onClick={onClose}>Cancel</button>
             <button type="submit">{loading ? "Saving..." : "Save"}</button>
-            <button type="button" onClick={onClose} style={{ marginLeft: "10px" }}>Cancel</button>
           </div>
         </form>
       </div>

@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
+import "./Navbar.css";
 
 export default function Navbar() {
   const navigate = useNavigate();
@@ -14,8 +15,18 @@ export default function Navbar() {
 
   useEffect(() => {
     const storedUser = localStorage.getItem("user");
-    if (storedUser) setUser(JSON.parse(storedUser));
-    else setUser(null);
+    if (!storedUser) {
+      setUser(null);
+      return;
+    }
+
+    try {
+      const parsedUser = JSON.parse(storedUser);
+      setUser(parsedUser && typeof parsedUser === "object" ? parsedUser : null);
+    } catch {
+      localStorage.removeItem("user");
+      setUser(null);
+    }
   }, [location.pathname]);
 
   useEffect(() => {
@@ -31,36 +42,36 @@ export default function Navbar() {
   const handleLogout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
+    localStorage.removeItem("tenantId");
+    localStorage.removeItem("role");
     setUser(null);
     navigate("/login", { replace: true });
+    window.location.assign("/login");
   };
 
   if (!user) return null;
 
   const isTenantAdmin = user.role === "tenant_admin";
-  const isSuperAdmin = user.role === "super_admin";
 
   return (
-    <nav style={{ width: "100%", background: "#1e293b", color: "white", borderBottom: "1px solid #334155" }}>
-      <div style={{ maxWidth: "1200px", margin: "0 auto", padding: "12px 20px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+    <nav className="navbar">
+      <div className="navbar-inner">
         {/* LEFT */}
-        <div style={{ display: "flex", gap: "18px", alignItems: "center" }}>
-          <Link to="/dashboard" style={linkStyle}>Partnr</Link>
-          <Link to="/dashboard" style={linkStyle}>Dashboard</Link>
-          <Link to="/projects" style={linkStyle}>Projects</Link>
-          {(isTenantAdmin || isSuperAdmin) && <Link to="/tasks" style={linkStyle}>Tasks</Link>}
-          {isTenantAdmin && <Link to="/users" style={linkStyle}>Users</Link>}
-          {isSuperAdmin && <Link to="/tenants" style={linkStyle}>Tenants</Link>}
+        <div className="navbar-left">
+          <Link to="/dashboard" className="nav-brand">Partnr</Link>
+          <Link to="/dashboard" className="nav-link">Dashboard</Link>
+          <Link to="/projects" className="nav-link">Projects</Link>
+          {isTenantAdmin && <Link to="/users" className="nav-link">Users</Link>}
         </div>
 
         {/* RIGHT */}
-        <div ref={dropdownRef} style={{ position: "relative", display: "flex", alignItems: "center", gap: "12px" }}>
-          <span style={{ fontWeight: "bold", cursor: "pointer" }} onClick={() => setDropdownOpen(!dropdownOpen)}>
+        <div ref={dropdownRef} className="navbar-right">
+          <span className="user-chip" onClick={() => setDropdownOpen(!dropdownOpen)}>
             {user.fullName} ▾
           </span>
 
           {dropdownOpen && (
-            <ul style={dropdownStyle}>
+            <ul className="dropdown-menu">
               <li onClick={() => { navigate("/profile"); setDropdownOpen(false); }}>Profile</li>
               <li onClick={() => { navigate("/settings"); setDropdownOpen(false); }}>Settings</li>
               <li onClick={() => { handleLogout(); setDropdownOpen(false); }}>Logout</li>
@@ -71,23 +82,3 @@ export default function Navbar() {
     </nav>
   );
 }
-
-const linkStyle = {
-  color: "white",
-  textDecoration: "none",
-  fontWeight: "500"
-};
-
-const dropdownStyle = {
-  position: "absolute",
-  right: 0,
-  top: "100%",
-  background: "#1e293b",
-  color: "white",
-  listStyle: "none",
-  padding: "4px 0",
-  borderRadius: "6px",
-  minWidth: "140px",
-  zIndex: 100,
-  fontWeight: 500
-};

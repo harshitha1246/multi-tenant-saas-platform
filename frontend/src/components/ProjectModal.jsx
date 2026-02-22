@@ -66,64 +66,38 @@ export default function ProjectModal({ editProject = null, onClose, onSave }) {
   };
 
   return (
-    <div
-      className="modal-backdrop"
-      style={{
-        position: "fixed",
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        backgroundColor: "rgba(0,0,0,0.5)",
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        zIndex: 1000,
-      }}
-    >
-      <div
-        className="modal-content"
-        style={{
-          backgroundColor: "#fff",
-          padding: "24px",
-          borderRadius: "8px",
-          width: "100%",
-          maxWidth: "400px",
-        }}
-      >
-        <h2>{editProject ? "Edit Project" : "Create Project"}</h2>
+    <div className="modal-backdrop">
+      <div className="modal-content">
+        <h2 className="modal-title">{editProject ? "Edit Project" : "Create Project"}</h2>
 
-        {error && <p className="error" style={{ color: "red" }}>{error}</p>}
+        {error && <p className="modal-error">{error}</p>}
 
-        <form onSubmit={handleSubmit}>
-          <div className="form-group" style={{ marginBottom: "12px" }}>
+        <form onSubmit={handleSubmit} className="modal-form">
+          <div className="form-group">
             <input
               type="text"
               name="name"
               placeholder="Project Name"
               value={form.name}
               onChange={handleChange}
-              style={{ width: "100%", padding: "8px" }}
             />
           </div>
 
-          <div className="form-group" style={{ marginBottom: "12px" }}>
+          <div className="form-group">
             <textarea
               name="description"
               placeholder="Description"
               value={form.description}
               onChange={handleChange}
               rows={4}
-              style={{ width: "100%", padding: "8px" }}
             />
           </div>
 
-          <div className="form-group" style={{ marginBottom: "12px" }}>
+          <div className="form-group">
             <select
               name="status"
               value={form.status}
               onChange={handleChange}
-              style={{ width: "100%", padding: "8px" }}
             >
               <option value="active">Active</option>
               <option value="completed">Completed</option>
@@ -131,8 +105,8 @@ export default function ProjectModal({ editProject = null, onClose, onSave }) {
             </select>
           </div>
 
-          <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
-            <button type="button" onClick={onClose} disabled={loading}>
+          <div className="modal-actions">
+            <button type="button" className="btn-muted" onClick={onClose} disabled={loading}>
               Cancel
             </button>
             <button type="submit" disabled={loading}>
