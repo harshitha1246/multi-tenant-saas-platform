@@ -1,5 +1,6 @@
-const pool = require('../db');
+const pool = require('../config/db');
 const bcrypt = require('bcrypt');
+const { logAudit } = require('../utils/audit');
 
 /* =========================
    API 8: Add User to Tenant
@@ -7,10 +8,9 @@ const bcrypt = require('bcrypt');
 exports.addUserToTenant = async (req, res) => {
   const { tenantId } = req.params;
   const { email, password, fullName, role } = req.body;
-  const user = req.user; // from auth middleware
+  const user = req.user;
 
-  // Only tenant_admin of this tenant can add
-  if (user.role !== 'tenant_admin' || user.tenantId !== tenantId) {
+  if (user.role !== 'tenant_admin' || String(user.tenantId) !== String(tenantId)) {
     return res.status(403).json({ success: false, message: 'Forbidden: tenant_admin only' });
   }
 
@@ -18,10 +18,21 @@ exports.addUserToTenant = async (req, res) => {
     return res.status(400).json({ success: false, message: 'Email, password and fullName are required' });
   }
 
+  if (password.length < 8) {
+    return res.status(400).json({ success: false, message: 'Password must be at least 8 characters' });
+  }
+
+  if (role && !['user', 'tenant_admin'].includes(role)) {
+    return res.status(400).json({ success: false, message: 'Invalid role' });
+  }
+
   try {
-    // Check maxUsers limit
-    const tenantResult = await pool.query('SELECT max_users FROM tenants WHERE id=$1', [tenantId]);
+    const tenantResult = await pool.query('SELECT max_users, status FROM tenants WHERE id=$1', [tenantId]);
     if (!tenantResult.rows[0]) return res.status(404).json({ success: false, message: 'Tenant not found' });
+
+    if (tenantResult.rows[0].status !== 'active') {
+      return res.status(403).json({ success: false, message: 'Tenant is not active' });
+    }
 
     const maxUsers = tenantResult.rows[0].max_users;
 
@@ -30,27 +41,33 @@ exports.addUserToTenant = async (req, res) => {
       return res.status(403).json({ success: false, message: 'Subscription limit reached' });
     }
 
-    // Check if email exists
     const emailCheck = await pool.query('SELECT id FROM users WHERE email=$1 AND tenant_id=$2', [email, tenantId]);
     if (emailCheck.rows.length > 0) {
       return res.status(409).json({ success: false, message: 'Email already exists in this tenant' });
     }
 
-    // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // Insert user
     const insertUser = await pool.query(
       `INSERT INTO users (tenant_id, email, password_hash, full_name, role, is_active, created_at)
        VALUES ($1, $2, $3, $4, $5, true, CURRENT_TIMESTAMP)
        RETURNING id, email, full_name AS "fullName", role, tenant_id AS "tenantId", is_active AS "isActive", created_at AS "createdAt"`,
-      [tenantId, email, hashedPassword, fullName, role || 'user']
+      [tenantId, email.toLowerCase(), hashedPassword, fullName, role || 'user']
     );
 
     res.status(201).json({
       success: true,
       message: 'User created successfully',
       data: insertUser.rows[0]
+    });
+
+    await logAudit({
+      tenantId,
+      userId: user.userId,
+      action: 'CREATE_USER',
+      entityType: 'user',
+      entityId: insertUser.rows[0].id,
+      ipAddress: req.ip
     });
 
   } catch (err) {
@@ -64,14 +81,16 @@ exports.addUserToTenant = async (req, res) => {
 ========================= */
 exports.listTenantUsers = async (req, res) => {
   const { tenantId } = req.params;
-  const user = req.user; // from auth middleware
+  const user = req.user;
 
-  if (user.tenantId !== tenantId) {
+  if (user.role !== 'super_admin' && String(user.tenantId) !== String(tenantId)) {
     return res.status(403).json({ success: false, message: 'Forbidden: Not your tenant' });
   }
 
   const { search = '', role, page = 1, limit = 50 } = req.query;
-  const offset = (page - 1) * limit;
+  const safeLimit = Math.min(parseInt(limit, 10) || 50, 100);
+  const safePage = parseInt(page, 10) || 1;
+  const offset = (safePage - 1) * safeLimit;
 
   try {
     let query = 'SELECT id, email, full_name AS "fullName", role, is_active AS "isActive", created_at AS "createdAt" FROM users WHERE tenant_id=$1';
@@ -91,13 +110,26 @@ exports.listTenantUsers = async (req, res) => {
     }
 
     query += ` ORDER BY created_at DESC LIMIT $${idx} OFFSET $${idx + 1}`;
-    params.push(limit, offset);
+    params.push(safeLimit, offset);
 
     const usersResult = await pool.query(query, params);
 
-    const countResult = await pool.query('SELECT COUNT(*) FROM users WHERE tenant_id=$1', [tenantId]);
+    let countQuery = 'SELECT COUNT(*) FROM users WHERE tenant_id=$1';
+    const countParams = [tenantId];
+    let countIdx = 2;
+    if (search) {
+      countQuery += ` AND (LOWER(full_name) LIKE $${countIdx} OR LOWER(email) LIKE $${countIdx})`;
+      countParams.push(`%${search.toLowerCase()}%`);
+      countIdx++;
+    }
+    if (role) {
+      countQuery += ` AND role=$${countIdx}`;
+      countParams.push(role);
+    }
+
+    const countResult = await pool.query(countQuery, countParams);
     const total = parseInt(countResult.rows[0].count, 10);
-    const totalPages = Math.ceil(total / limit);
+    const totalPages = Math.ceil(total / safeLimit);
 
     res.json({
       success: true,
@@ -105,9 +137,9 @@ exports.listTenantUsers = async (req, res) => {
         users: usersResult.rows,
         total,
         pagination: {
-          currentPage: parseInt(page, 10),
+          currentPage: safePage,
           totalPages,
-          limit: parseInt(limit, 10)
+          limit: safeLimit
         }
       }
     });
@@ -124,52 +156,76 @@ exports.updateUser = async (req, res) => {
   try {
     const { userId } = req.params;
     const { fullName, role, isActive, password } = req.body;
-    const requester = req.user; // from authenticate middleware
+    const requester = req.user;
 
     // Fetch user to update
     const userResult = await pool.query('SELECT * FROM users WHERE id=$1', [userId]);
-    if (!userResult.rowCount)
+    if (!userResult.rowCount) {
       return res.status(404).json({ success: false, message: 'User not found' });
+    }
 
-    const user = userResult.rows[0];
+    const target = userResult.rows[0];
 
-    // Verify same tenant
-    if (user.tenant_id !== requester.tenantId)
+    const isSuperAdmin = requester.role === 'super_admin';
+    const isTenantAdmin = requester.role === 'tenant_admin';
+    const isSelf = requester.userId === userId;
+    const sameTenant = String(target.tenant_id) === String(requester.tenantId);
+
+    if (!isSuperAdmin && !sameTenant) {
       return res.status(403).json({ success: false, message: 'Not authorized' });
+    }
 
-    // Only tenant_admin can update role & isActive
-    if (!requester.role.includes('tenant_admin') && (role || isActive !== undefined)) {
+    if (!isSuperAdmin && !isTenantAdmin && !isSelf) {
+      return res.status(403).json({ success: false, message: 'Not authorized' });
+    }
+
+    if (role && !['user', 'tenant_admin', 'super_admin'].includes(role)) {
+      return res.status(400).json({ success: false, message: 'Invalid role' });
+    }
+
+    if ((role !== undefined || isActive !== undefined) && !(isSuperAdmin || isTenantAdmin)) {
       return res.status(403).json({ success: false, message: 'Cannot update role or isActive' });
     }
 
-    // Only self or tenant_admin can update fullName
-    if (!requester.role.includes('tenant_admin') && requester.userId !== userId && fullName) {
-      return res.status(403).json({ success: false, message: 'Cannot update this user' });
+    if (role === 'super_admin' && !isSuperAdmin) {
+      return res.status(403).json({ success: false, message: 'Cannot elevate to super_admin' });
     }
 
-    // Hash password if provided
-    let hashedPassword;
-    if (password) {
-      hashedPassword = await bcrypt.hash(password, 10);
+    if (password && password.length < 8) {
+      return res.status(400).json({ success: false, message: 'Password must be at least 8 characters' });
     }
 
-    // Build dynamic query
     const fields = [];
     const values = [];
     let idx = 1;
 
     if (fullName) { fields.push(`full_name=$${idx++}`); values.push(fullName); }
-    if (role && requester.role.includes('tenant_admin')) { fields.push(`role=$${idx++}`); values.push(role); }
-    if (isActive !== undefined && requester.role.includes('tenant_admin')) { fields.push(`is_active=$${idx++}`); values.push(isActive); }
-    if (hashedPassword) { fields.push(`password_hash=$${idx++}`); values.push(hashedPassword); }
+    if (role !== undefined && (isSuperAdmin || isTenantAdmin)) { fields.push(`role=$${idx++}`); values.push(role); }
+    if (isActive !== undefined && (isSuperAdmin || isTenantAdmin)) { fields.push(`is_active=$${idx++}`); values.push(isActive); }
+    if (password) {
+      const hashedPassword = await bcrypt.hash(password, 10);
+      fields.push(`password_hash=$${idx++}`);
+      values.push(hashedPassword);
+    }
 
-    if (fields.length === 0) return res.status(400).json({ success: false, message: 'Nothing to update' });
+    fields.push('updated_at = CURRENT_TIMESTAMP');
 
-    values.push(userId); // last param for WHERE
+    if (fields.length === 1) {
+      return res.status(400).json({ success: false, message: 'Nothing to update' });
+    }
+
+    values.push(userId);
     const query = `UPDATE users SET ${fields.join(', ')} WHERE id=$${idx} RETURNING id, full_name AS "fullName", role, updated_at AS "updatedAt"`;
     const updated = await pool.query(query, values);
 
-    // TODO: log in audit_logs
+    await logAudit({
+      tenantId: target.tenant_id,
+      userId: requester.userId,
+      action: 'UPDATE_USER',
+      entityType: 'user',
+      entityId: userId,
+      ipAddress: req.ip
+    });
 
     return res.json({ success: true, message: 'User updated successfully', data: updated.rows[0] });
 
@@ -185,30 +241,39 @@ exports.updateUser = async (req, res) => {
 exports.deleteUser = async (req, res) => {
   try {
     const { userId } = req.params;
-    const requester = req.user; // from authenticate middleware
+    const requester = req.user;
 
-    // tenant_admin cannot delete self
     if (requester.userId === userId) {
-      return res.status(403).json({ success: false, message: 'Cannot delete self' });
+      return res.status(403).json({ success: false, message: 'Cannot delete yourself' });
     }
 
-    // Fetch user to delete
-    const userResult = await pool.query('SELECT * FROM users WHERE id=$1', [userId]);
-    if (!userResult.rowCount)
-      return res.status(404).json({ success: false, message: 'User not found' });
-
-    const user = userResult.rows[0];
-
-    // Verify same tenant
-    if (user.tenant_id !== requester.tenantId) {
+    const requesterIsAdmin = requester.role === 'tenant_admin' || requester.role === 'super_admin';
+    if (!requesterIsAdmin) {
       return res.status(403).json({ success: false, message: 'Not authorized' });
     }
 
-    // Delete user
+    const userResult = await pool.query('SELECT * FROM users WHERE id=$1', [userId]);
+    if (!userResult.rowCount) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+
+    const target = userResult.rows[0];
+
+    if (requester.role !== 'super_admin' && String(target.tenant_id) !== String(requester.tenantId)) {
+      return res.status(403).json({ success: false, message: 'Not authorized' });
+    }
+
+    await pool.query('UPDATE tasks SET assigned_to = NULL WHERE assigned_to = $1', [userId]);
     await pool.query('DELETE FROM users WHERE id=$1', [userId]);
 
-    // TODO: Cascade delete related data or set assigned_to=NULL in tasks
-    // TODO: log in audit_logs
+    await logAudit({
+      tenantId: target.tenant_id,
+      userId: requester.userId,
+      action: 'DELETE_USER',
+      entityType: 'user',
+      entityId: userId,
+      ipAddress: req.ip
+    });
 
     return res.json({ success: true, message: 'User deleted successfully' });
 
