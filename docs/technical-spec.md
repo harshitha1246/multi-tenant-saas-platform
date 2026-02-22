@@ -11,18 +11,18 @@ This section defines the complete folder structure for both backend and frontend
 ```
 backend/
 ├── src/
-│   ├── controllers/      # Request handling logic
-│   ├── routes/           # API route definitions
-│   ├── models/           # Database models/entities
-│   ├── middleware/       # Auth, tenant resolution, RBAC
-│   ├── services/         # Business logic layer
-│   ├── utils/            # Helper functions and utilities
+│   ├── app.js            # Express app initialization
+│   ├── server.js         # Server entry (starts DB init + app)
 │   ├── config/           # Environment and DB configuration
-│   └── app.js            # Express app initialization
-├── migrations/           # Database migration files
-├── tests/                # Unit and integration tests
+│   ├── controllers/      # Request handling logic
+│   ├── db/               # DB init, migrations runner, seed runner
+│   ├── middleware/       # Auth and RBAC middleware
+│   ├── routes/           # API route definitions
+│   └── utils/            # Helper utilities (audit logger, JWT helpers)
+├── migrations/           # Database migration files (SQL)
+├── seeds/                # Seed data (SQL)
 ├── package.json          # Dependencies and scripts
-└── server.js             # Application entry point
+└── Dockerfile            # Backend container build
 ```
 
 ### Backend Folder Explanation
@@ -44,17 +44,19 @@ backend/
 ```
 frontend/
 ├── src/
+│   ├── api/              # API clients and helpers
 │   ├── components/       # Reusable UI components
 │   ├── pages/            # Page-level components
-│   ├── services/         # API interaction logic
-│   ├── context/          # Auth and global state
-│   ├── hooks/            # Custom React hooks
+│   ├── routes/           # Route definitions
 │   ├── utils/            # Helper utilities
-│   ├── styles/           # Global styles
-│   ├── App.js            # Root component
-│   └── index.js          # Application entry point
+│   ├── App.jsx           # Root component
+│   ├── App.css           # App styles
+│   ├── main.jsx          # Application entry point
+│   └── index.css         # Global styles
 ├── public/               # Static assets
-└── package.json          # Dependencies and scripts
+├── package.json          # Dependencies and scripts
+├── vite.config.js        # Vite config (API proxy)
+└── Dockerfile            # Frontend container build
 ```
 
 ### Frontend Folder Explanation
@@ -85,9 +87,15 @@ Create a `.env` file in the backend directory with the following variables:
 
 ```
 PORT=5000
-DATABASE_URL=postgresql://user:password@localhost:5432/saas_db
-JWT_SECRET=your_jwt_secret
-JWT_EXPIRY=24h
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=saas_db
+DB_USER=postgres
+DB_PASSWORD=postgres
+JWT_SECRET=your_jwt_secret_key_min_32_chars
+JWT_EXPIRES_IN=24h
+NODE_ENV=development
+FRONTEND_URL=http://localhost:3000
 ```
 
 ---
@@ -118,10 +126,12 @@ JWT_EXPIRY=24h
 npm run dev
 ```
 
+This automatically runs migrations and seed data on startup.
+
 #### Frontend
 
 ```
-npm start
+npm run dev
 ```
 
 The frontend will connect to the backend via configured API base URL.

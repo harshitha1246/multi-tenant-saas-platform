@@ -1,145 +1,113 @@
-
 # Partnr Multi-Tenant SaaS Platform
 
-## Project Description
-A multi-tenant SaaS platform with Project & Task Management.  
-Designed for organizations to manage multiple tenants, users, projects, and tasks with role-based access control.  
-
-**Target Audience:**  
-Small to medium-sized businesses looking for a multi-tenant project management solution.
-
----
+Production-ready multi-tenant SaaS platform for tenant onboarding, team management, project planning, and task tracking with strict tenant isolation and RBAC.
 
 ## Features
-- Multi-tenant architecture with isolated tenant data
-- Role-based access control (Super Admin, Tenant Admin, User)
-- Tenant registration with automatic subdomain creation
-- User management per tenant
-- Project management (create, update, delete)
-- Task management (assign, update, status tracking)
-- JWT-based authentication
-- Password hashing using bcrypt
-- Audit logging for key actions
-- Dockerized backend, frontend, and database
-- Automated database migrations
-- Seed data for testing
-- Health check endpoint
-- API documentation (Markdown/Swagger/Postman)
-- Responsive frontend dashboard
-- Project statistics and graphs
-- Easy setup with Docker Compose
+- Multi-tenant data isolation using `tenant_id`
+- Roles: `super_admin`, `tenant_admin`, `user`
+- JWT authentication (24h expiry)
+- Tenant registration with transactional create (tenant + admin)
+- Subscription plans (`free`, `pro`, `enterprise`) with user/project limits
+- User management, project CRUD, task CRUD and status updates
+- Health endpoint with DB connectivity check: `/api/health`
+- Dockerized deployment with `database`, `backend`, `frontend`
 
----
+## Tech Stack
+- Frontend: React 19.2 + Vite 7.2
+- Backend: Node.js 18 + Express 4.22
+- Database: PostgreSQL 15
+- Auth/Security: JWT + bcrypt
+- Containerization: Docker + Docker Compose
 
-## Technology Stack
+## Architecture
+- Frontend (React) consumes REST APIs from backend
+- Backend enforces auth, RBAC, tenant isolation, and plan limits
+- PostgreSQL stores tenant-scoped data (`tenants`, `users`, `projects`, `tasks`, `audit_logs`)
 
-**Frontend:** React 18, Vite, JavaScript, CSS  
-**Backend:** Node.js 20, Express.js  
-**Database:** PostgreSQL 15  
-**Authentication:** JWT, bcrypt  
-**Containerization:** Docker, Docker Compose  
+See design docs:
+- `docs/research.md`
+- `docs/PRD.md`
+- `docs/architecture.md`
+- `docs/technical-spec.md`
 
----
-
-## Architecture Overview
-
-This system implements multi-tenancy where each tenant has **isolated data**.  
-The backend exposes REST APIs consumed by the frontend.  
-Docker ensures reproducible environments and easy deployment.
-
-**Architecture Diagram:**  
-`docs/images/system-architecture.png`
-
----
-
-## Installation & Setup
+## Quick Start (Docker)
 
 ### Prerequisites
-- Docker & Docker Compose installed
-- Git installed
+- Docker Desktop
 
-### Steps
-1. Clone the repository:
+### Run
 ```bash
-git clone https://github.com/harshitha1246/partnr-multi-tenant-saas.git
-cd partnr-multi-tenant-saas
-````
-
-2. Build and start services:
-
-```bash
-docker compose up -d --build
+docker-compose up -d --build
 ```
 
-3. Verify running containers:
+### Required URLs
+- Frontend: `http://localhost:3000`
+- Backend API: `http://localhost:5000/api`
+- Health: `http://localhost:5000/api/health`
 
-```bash
-docker ps
-```
-
-4. Check backend health:
-
-```bash
-curl http://localhost:5000/api/health
-```
-
-5. Frontend accessible at:
-
-```
-http://localhost:3000
-```
-
----
+### Required service names and ports
+- `database`: `5432:5432`
+- `backend`: `5000:5000`
+- `frontend`: `3000:3000`
 
 ## Environment Variables
 
-**Backend (`backend/.env`):**
+Backend variables are documented in `backend/.env.example` and committed development values are in `backend/.env`.
 
-```
-PORT=5000
-DB_HOST=database
-DB_USER=postgres
-DB_PASSWORD=postgres
-DB_NAME=partnr
-JWT_SECRET=your_jwt_secret
-```
+Key variables:
+- `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`
+- `JWT_SECRET`, `JWT_EXPIRES_IN`
+- `PORT`, `NODE_ENV`, `FRONTEND_URL`
 
-**Frontend (`frontend/.env`):**
+Frontend variables are in `docker-compose.yml`:
+- `VITE_API_URL=/api`
+- `VITE_PROXY_TARGET=http://backend:5000`
 
-```
-VITE_API_URL=http://localhost:5000/api
-```
+## Database Initialization
 
----
+Migrations and seed data run automatically before backend starts (`backend/src/db/initDatabase.js`).
+
+Seeded credentials are documented in `submission.json`.
 
 ## API Documentation
 
-* All 19 endpoints documented in `docs/API.md`
-* Swagger available at `/api/docs` (if implemented)
-* Example endpoints:
+Complete endpoint docs are in:
+- `docs/API.md`
 
-  * `POST /api/auth/register-tenant`
-  * `POST /api/auth/login`
-  * `GET /api/projects`
-  * `POST /api/tasks`
-* Authentication required for protected endpoints
-* Request/Response examples included in documentation
+Includes all required auth, tenant, user, project, and task endpoints.
 
----
+## Local Development (Non-Docker)
 
+### Prerequisites
+- Node.js 18+
+- PostgreSQL 15+
 
-## License
-
-MIT
-
-
-
-✅ After creating this file:  
+### Backend
+1. Update `backend/.env` to use `DB_HOST=localhost` and valid DB credentials.
+2. Ensure the database `saas_db` exists.
+3. Run:
 
 ```bash
-git add README.md
-git commit -m "Add complete project README with setup, features, and API overview"
-git push origin master
-````
+cd backend
+npm install
+npm run dev
+```
 
----
+Migrations and seed data run automatically on startup.
+
+### Frontend
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Frontend will run on `http://localhost:5173` by default and proxy `/api` to the backend.
+
+## Test Credentials
+
+From `submission.json`:
+- Super Admin: `superadmin@system.com` / `Admin@123`
+- Demo Tenant Subdomain: `demo`
+- Tenant Admin: `admin@demo.com` / `Demo@123`
+- Users: `user1@demo.com` / `User@123`, `user2@demo.com` / `User@123`
