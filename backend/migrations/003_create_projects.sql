@@ -1,5 +1,11 @@
 -- UP
-CREATE TYPE project_status AS ENUM ('active', 'archived', 'completed');
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'project_status') THEN
+        CREATE TYPE project_status AS ENUM ('active', 'archived', 'completed');
+    END IF;
+END
+$$;
 
 CREATE TABLE projects (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
